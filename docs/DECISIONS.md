@@ -71,8 +71,11 @@ Evidence:
 - Their own theory says the bias term is the NTP verifier's error, which shrinks with scale and training time → **our regime
   (30M, ~10–20 tok/param) is the least favourable one for the NTP-loss benefit**. For *agreement with the verifier* (the
   quantity speculative decoding needs) the bias is not a cost. Hence the primary target is inference-side (ADR-006).
-- Transfer to our setting is an **[assumption]**: different optimizer (AdamW), precision (fp16), head type (parallel),
-  tokens/param, vocab. Appendix on Meta-style parallel heads was not read — read before Phase 2.
+- Transfer to our setting is an **[assumption]**: different optimizer (AdamW), precision (fp16), tokens/param, vocab.
+  Head type is covered by the paper's Appendix C: Meta-style parallel heads at 332M / 7.3B tokens reach lower NTP and MTP
+  loss than standard MTP [reported; read in full; sole author Jayden Teoh, MIT]. Its Algorithm 1 uses `λ/K · mean_k L_k`
+  with per-head rescaling `s_k = λT/(K(T−k))`, the same normalisation as our `λ/(k−1)` mean-per-head objective, so
+  Phase 2 can follow it directly. Reported training-cost overhead of Soft-MTP vs MTP: 0.07% throughput at 1.2B (H200).
 
 Comparator: forward MTP curriculum (Aynetdinov & Akbik, ACL 2025) [verified from the paper's tables]. Models 1.3B/3B on
 MiniPile (≈1.7B tokens, ≈1.3 tok/param) plus a 10B-token FineWeb-Edu 1.3B check. Forward curriculum improves on *static*

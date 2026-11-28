@@ -15,6 +15,15 @@ Test counts are deliberately not hard-coded here: CI output is the source of tru
 - [ ] GPU: full test-suite re-run on a T4; fp16/CUDA/GradScaler/torch.compile paths are UNVERIFIED
 - [ ] `scripts/prepare_data.py --source hf` executed on a small real subset (unexecuted)
 
+## Submission artifacts
+- [x] Campaign runner (`scripts/run_phase1.py`) and results aggregator (`scripts/aggregate_results.py`): tested against
+      hand-computed statistics; fairness gate and test-once behaviour tested
+- [x] Draft paper `paper/main.tex` (IEEE, compiles cleanly with latexmk on the authoring machine, bibliography clean);
+      all pending items are red TODOs — **[ ] none may remain at submission**
+- [~] Bibliography: entries marked `[memory]` in `paper/references.bib` still need verification
+- [ ] `paper compiles` CI job executed on GitHub (commands verified locally only)
+- [ ] Team names, dataset revision, tokenizer hash, budget, GPU model and all measured numbers filled in
+
 ## Experiments / science
 - [ ] Calibration sweep done, budget derived, configs updated (docs/CALIBRATION.md) — all budget figures are `[estimate]` until then
 - [ ] LR sweep per arm; seed-variance pilot; Base NTP and Standard MTP trained (≥3 seeds), logs/configs/checkpoints kept
