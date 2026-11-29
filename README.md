@@ -40,6 +40,16 @@ mtp-eval  --config configs/base_ntp.yaml --ckpt runs/base_ntp_s1/final.pt --spli
 `out_dir` is templated (`runs/{name}_s{seed}`), so changing `seed` or the config name never reuses a run directory.
 Details and the full protocol: [`docs/CALIBRATION.md`](docs/CALIBRATION.md).
 
+## Phase 1 campaign and paper
+```powershell
+python scripts/run_phase1.py --arms base_ntp mtp_k4 --seeds 1 2 3 --set train.total_tokens=<from budget.py>   # * resumable, seed-major
+python scripts/run_phase1.py --arms base_ntp mtp_k4 --seeds 1 2 3 --set train.total_tokens=<same> --test-eval   # * once, at the very end
+python scripts/aggregate_results.py --runs runs --out results/phase1       # fairness-gated table: mean±std, paired differences
+Set-Location paper; latexmk -pdf main.tex                                  # picks up results/phase1/results_table.tex
+```
+`run_phase1.py` skips finished runs and resumes interrupted ones; `aggregate_results.py` refuses to compare runs with
+different budgets/tokenizers/GPU/precision. The paper draft (`paper/`) marks every unmeasured item as a red TODO.
+
 ## Notation
 `k` = total number of prediction heads, including the main head. Head `i` predicts `x_{t+i}`; head 1 is the main NTP
 head; `k = 1` is Base NTP. `L = L_1 + λ/(k-1) · Σ_{i≥2} L_i`. Valid-position rule: a target is used only if no EOS lies
