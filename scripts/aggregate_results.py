@@ -161,6 +161,10 @@ def render_latex(summary: dict) -> str:
 
 
 def main() -> int:
+    # The summary contains non-ASCII (e.g. "Δ"); a Windows console defaults to cp1252 and would crash on print().
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--out", default="results/phase1")

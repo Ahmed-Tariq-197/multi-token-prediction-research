@@ -15,7 +15,7 @@ def _write_docs(path, n=600):
 
     rng = random.Random(0)
     words = ["alpha", "beta", "gamma", "delta", "model", "token", "predict", "future", "head", "loss", "the", "of"]
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         for i in range(n):
             text = " ".join(rng.choice(words) for _ in range(rng.randint(40, 120)))
             f.write(json.dumps({"id": f"doc-{i}", "text": text}) + "\n")
@@ -57,9 +57,10 @@ def test_prepare_data_pipeline_is_deterministic_and_splits_are_disjoint(tmp_path
             hashlib.sha256(open(f"{a}/{f}", "rb").read()).hexdigest()
             == hashlib.sha256(open(f"{b}/{f}", "rb").read()).hexdigest()
         ), f"{f} not reproducible"
-    man = json.load(open(f"{a}/manifest.json"))
+    man = json.load(open(f"{a}/manifest.json", encoding="utf-8"))
     assert man["eos_id"] == 0 and man["vocab_size"] == 300 and set(man["tokens"]) == {"train", "val", "test"}
-    ids = {s: {json.loads(l)["id"] for l in open(f"{a}/raw_{s}.jsonl")} for s in ("train", "val", "test")}
+    ids = {s: {json.loads(l)["id"] for l in open(f"{a}/raw_{s}.jsonl", encoding="utf-8")}
+           for s in ("train", "val", "test")}
     assert not (ids["train"] & ids["val"] or ids["train"] & ids["test"] or ids["val"] & ids["test"])
     assert sum(len(v) for v in ids.values()) == 600
     assert all(split_of(i, 50, 50) == "val" for i in ids["val"])
@@ -74,7 +75,7 @@ def _canary_vocab(tmp_path, target_split):
     j = str(tmp_path / f"docs_{target_split}.jsonl")
     _write_docs(j, 300)
     n = 0
-    with open(j, "a") as f:
+    with open(j, "a", encoding="utf-8") as f:
         for i in range(20000):
             if n >= 60:
                 break
@@ -83,7 +84,7 @@ def _canary_vocab(tmp_path, target_split):
                 n += 1
     out = str(tmp_path / f"o_{target_split}")
     _run_prepare(j, out, vocab="420")
-    return json.load(open(f"{out}/tokenizer.json"))["model"]["vocab"]
+    return json.load(open(f"{out}/tokenizer.json", encoding="utf-8"))["model"]["vocab"]
 
 
 def test_tokenizer_trained_on_train_text_only(tmp_path):
@@ -150,7 +151,7 @@ def test_calibrate_and_profile_smoke_on_cpu(tmp_path, synth_dir):
         capture_output=True,
         env={**os.environ, "PYTHONPATH": os.path.join(ROOT, "src")},
     )
-    tr = json.load(open(out))["trials"]
+    tr = json.load(open(out, encoding="utf-8"))["trials"]
     assert len(tr) == 2 and all(t["tokens_per_s"] > 0 for t in tr)
     assert tr[1]["params_total"] > tr[0]["params_total"] and tr[1]["params_main"] == tr[0]["params_main"]
     prof = tmp_path / "p.json"
@@ -170,7 +171,7 @@ def test_calibrate_and_profile_smoke_on_cpu(tmp_path, synth_dir):
         check=True,
         capture_output=True,
     )
-    assert json.load(open(prof))["ms_per_token"] > 0
+    assert json.load(open(prof, encoding="utf-8"))["ms_per_token"] > 0
 
 
 def test_eos_literal_in_text_cannot_inject_document_boundaries(tmp_path):
@@ -178,15 +179,15 @@ def test_eos_literal_in_text_cannot_inject_document_boundaries(tmp_path):
 
     j = str(tmp_path / "docs.jsonl")
     _write_docs(j, 200)
-    with open(j, "a") as f:
+    with open(j, "a", encoding="utf-8") as f:
         f.write(json.dumps({"id": "evil-1", "text": "before <|endoftext|> after " * 30}) + "\n")
     out = str(tmp_path / "o")
     _run_prepare(j, out)
-    man = json.load(open(f"{out}/manifest.json"))
+    man = json.load(open(f"{out}/manifest.json", encoding="utf-8"))
     assert man["docs_with_eos_literal_stripped"] >= 1
     for split in ("train", "val", "test"):
         ids = np.fromfile(f"{out}/{split}.bin", dtype=np.uint16)
-        n_docs = sum(1 for _ in open(f"{out}/raw_{split}.jsonl"))
+        n_docs = sum(1 for _ in open(f"{out}/raw_{split}.jsonl", encoding="utf-8"))
         assert int((ids == 0).sum()) == n_docs, f"{split}: EOS count must equal document count"
 
 
@@ -197,7 +198,7 @@ def test_manifest_hashes_and_token_counts_match_files(tmp_path):
     _write_docs(j, 200)
     out = str(tmp_path / "o")
     _run_prepare(j, out)
-    man = json.load(open(f"{out}/manifest.json"))
+    man = json.load(open(f"{out}/manifest.json", encoding="utf-8"))
     for split in ("train", "val", "test"):
         raw = open(f"{out}/{split}.bin", "rb").read()
         assert hashlib.sha256(raw).hexdigest() == man["sha256"][split]

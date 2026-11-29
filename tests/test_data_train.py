@@ -42,7 +42,7 @@ def test_smoke_training_learns_and_logs(synth_dir, tmp_path):
     cfg = _cfg(synth_dir, tmp_path / "run", k=2)
     res = train(cfg)
     assert res["steps_done"] == res["total_steps"] == 16
-    recs = [json.loads(l) for l in open(tmp_path / "run" / "log.jsonl")]
+    recs = [json.loads(l) for l in open(tmp_path / "run" / "log.jsonl", encoding="utf-8")]
     tr = [r for r in recs if r["kind"] == "train"]
     assert tr[-1]["loss"] < tr[0]["loss"] - 0.2, "loss should drop on the learnable toy language"
     assert len(tr[-1]["head_losses"]) == 2
@@ -55,17 +55,17 @@ def test_smoke_training_learns_and_logs(synth_dir, tmp_path):
 def test_same_seed_same_trajectory_and_resume_is_exact(synth_dir, tmp_path):
     train(_cfg(synth_dir, tmp_path / "a", k=2, seed=4))
     train(_cfg(synth_dir, tmp_path / "b", k=2, seed=4))
-    la = [json.loads(l)["loss"] for l in open(tmp_path / "a" / "log.jsonl") if '"train"' in l]
-    lb = [json.loads(l)["loss"] for l in open(tmp_path / "b" / "log.jsonl") if '"train"' in l]
+    la = [json.loads(l)["loss"] for l in open(tmp_path / "a" / "log.jsonl", encoding="utf-8") if '"train"' in l]
+    lb = [json.loads(l)["loss"] for l in open(tmp_path / "b" / "log.jsonl", encoding="utf-8") if '"train"' in l]
     assert la == lb, "two runs with the same seed must be identical on CPU"
 
     # interrupted run: stop after 8 steps (a checkpoint exists at step 8), then resume to the end
     cfg = _cfg(synth_dir, tmp_path / "c", k=2, seed=4)
     train(cfg, max_steps=8)
     train(cfg)
-    lc = [json.loads(l) for l in open(tmp_path / "c" / "log.jsonl") if '"train"' in l]
+    lc = [json.loads(l) for l in open(tmp_path / "c" / "log.jsonl", encoding="utf-8") if '"train"' in l]
     tail_c = [r["loss"] for r in lc if r["step"] > 8]
-    tail_a = [json.loads(l)["loss"] for l in open(tmp_path / "a" / "log.jsonl")
+    tail_a = [json.loads(l)["loss"] for l in open(tmp_path / "a" / "log.jsonl", encoding="utf-8")
               if '"train"' in l and json.loads(l)["step"] > 8]
     assert tail_c == tail_a, "resume must reproduce the uninterrupted trajectory exactly"
 
@@ -73,7 +73,7 @@ def test_same_seed_same_trajectory_and_resume_is_exact(synth_dir, tmp_path):
 def test_base_and_mtp_share_trunk_init_and_batches(synth_dir, tmp_path):
     train(_cfg(synth_dir, tmp_path / "k1", k=1, seed=9), max_steps=1)
     train(_cfg(synth_dir, tmp_path / "k4", k=4, seed=9), max_steps=1)
-    r1 = [json.loads(l) for l in open(tmp_path / "k1" / "log.jsonl")][0]
-    r4 = [json.loads(l) for l in open(tmp_path / "k4" / "log.jsonl")][0]
+    r1 = [json.loads(l) for l in open(tmp_path / "k1" / "log.jsonl", encoding="utf-8")][0]
+    r4 = [json.loads(l) for l in open(tmp_path / "k4" / "log.jsonl", encoding="utf-8")][0]
     # first-step head-1 loss is computed from identical weights on identical inputs
     assert abs(r1["head_losses"][0] - r4["head_losses"][0]) < 1e-6

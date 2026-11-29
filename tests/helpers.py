@@ -25,13 +25,13 @@ def run_cfg(synth_dir, out_dir, k=2, seed=1, **extra):
 
 
 def write_yaml(cfg, path):
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         yaml.safe_dump(json.loads(json.dumps(cfg.to_dict())), f)
     return str(path)
 
 
 def read_log(out_dir, kind=None):
-    recs = [json.loads(line) for line in open(f"{out_dir}/log.jsonl")]
+    recs = [json.loads(line) for line in open(f"{out_dir}/log.jsonl", encoding="utf-8")]
     return [r for r in recs if kind is None or r["kind"] == kind]
 
 
