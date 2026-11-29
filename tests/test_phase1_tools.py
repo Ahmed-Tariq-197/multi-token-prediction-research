@@ -17,7 +17,7 @@ ENV = {**os.environ, "PYTHONPATH": os.path.join(ROOT, "src")}
 
 def _py(script, *args):
     return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", script), *args],
-                          capture_output=True, text=True, env=ENV)
+                          capture_output=True, text=True, encoding="utf-8", env=ENV)
 
 
 @pytest.fixture(scope="module")
