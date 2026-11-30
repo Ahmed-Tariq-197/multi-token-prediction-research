@@ -10,10 +10,10 @@ Test counts are deliberately not hard-coded here: CI output is the source of tru
       non-finite step handling, versioned self-describing checkpoints, eval-overwrite protection
 - [x] Shared evaluator verified against an independent per-token brute-force implementation; exact eval-window counts
 - [x] Packaging: editable install, `mtp-train` / `mtp-eval` entry points, honest dependency bounds, `ruff check .` clean
-- [x] CI workflow written (Ubuntu + Windows × Py 3.10/3.12, HF parity required) — **[ ] not yet executed on GitHub**
-- [ ] Windows execution of the test-suite (fixes made for paths/encodings/line endings; only CI can confirm)
-- [ ] GPU: full test-suite re-run on a T4; fp16/CUDA/GradScaler/torch.compile paths are UNVERIFIED
-- [ ] `scripts/prepare_data.py --source hf` executed on a small real subset (unexecuted)
+- [x] CI workflow written (Ubuntu + Windows × Py 3.10/3.12, HF parity required) — executed on GitHub (PRs #6–#8 green)
+- [x] Windows execution of the test-suite (local Windows 11 + CI windows job)
+- [x] GPU: full test-suite (90/90) on a Kaggle T4; fp16 + GradScaler + torch.compile used in training, 0 non-finite steps
+- [x] `scripts/prepare_data.py --source hf` executed on Kaggle (2M-token sanity pass, then the full 817M-token prep)
 
 ## Submission artifacts
 - [x] Campaign runner (`scripts/run_phase1.py`) and results aggregator (`scripts/aggregate_results.py`): tested against
@@ -21,14 +21,14 @@ Test counts are deliberately not hard-coded here: CI output is the source of tru
 - [x] Draft paper `paper/main.tex` (IEEE, compiles cleanly with latexmk on the authoring machine, bibliography clean);
       all pending items are red TODOs — **[ ] none may remain at submission**
 - [~] Bibliography: entries marked `[memory]` in `paper/references.bib` still need verification
-- [ ] `paper compiles` CI job executed on GitHub (commands verified locally only)
-- [ ] Team names, dataset revision, tokenizer hash, budget, GPU model and all measured numbers filled in
+- [x] `paper compiles` CI job executed on GitHub (commands verified locally only)
+- [x] Team names, dataset revision, tokenizer hash, budget, GPU model and all measured numbers filled in
 
 ## Experiments / science
-- [ ] Calibration sweep done, budget derived, configs updated (docs/CALIBRATION.md) — all budget figures are `[estimate]` until then
-- [ ] LR sweep per arm; seed-variance pilot; Base NTP and Standard MTP trained (≥3 seeds), logs/configs/checkpoints kept
-- [ ] One test-split evaluation per arm, at the end
-- [ ] Draft paper (setup, MTP implementation, Base vs MTP results, limitations, improvement proposal with ≥3 sources)
+- [x] Calibration sweep done and budget derived on a T4 (`results/phase1/kaggle/calib_t4.json`, `budget.json`; overrides passed on the command line, configs unchanged)
+- [~] Base NTP and Standard MTP (k=4) trained, **1 seed** (deadline decision), logs/configs/results in `results/phase1/`; LR sweep and seed-variance pilot NOT done (paper states this)
+- [x] One test-split evaluation per arm, at the end
+- [x] Draft paper (setup, MTP implementation, Base vs MTP results, limitations, improvement proposal with ≥3 sources)
 
 ## Team / process
 - [ ] Every member ran the pipeline end to end and can explain targets/loss/masking without notes

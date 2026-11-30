@@ -18,8 +18,8 @@
 and a Gradient-Routed Self-Distillation Proposal\\
 \large Phase 1 Draft --- results pending GPU runs}
 
-\author{\IEEEauthorblockN{\TODO{team member names}}
-\IEEEauthorblockA{AIE417 -- Selected Topics in AI 1\\
+\author{\IEEEauthorblockN{Mohamed Mostafa Awad, Marawan Khaled, Ahmed Tariq, Abanob Yousry Fahmy}
+\IEEEauthorblockA{Alamein International University --- AIE417 Selected Topics in AI 1\\
 Repository: github.com/Ahmed-Tariq-197/multi-token-prediction-research}}
 
 \maketitle
@@ -33,8 +33,9 @@ controlled comparison of a next-token baseline (NTP) and standard MTP under iden
 batches and token budget on a free-tier T4 GPU. We show analytically that at 30M parameters the unembedding matmul makes each
 extra head far more expensive than at 7B, so equal-token comparisons give MTP more compute. We propose, as the Phase~2
 improvement, Soft-MTP \cite{teoh2026softmtp}, a gradient-routing change that turns the MTP loss into self-distillation toward
-the model's own next-token distribution, and we pre-register how it will be evaluated. \TODO{one sentence with the measured
-Base-vs-MTP result once runs complete; do not write a number until aggregate\_results.py has produced it.}
+the model's own next-token distribution, and we pre-register how it will be evaluated. In a single-seed preliminary run of
+521.7M tokens, standard MTP with $k{=}4$ ends with a main-head validation loss $0.010$ higher than NTP (3.206 vs.\ 3.196; test
+3.197 vs.\ 3.183) while taking $1.93\times$ the wall-clock, consistent with reports that MTP does not help small models.
 \end{abstract}
 
 \section{Introduction}
@@ -48,7 +49,7 @@ This makes a small, carefully controlled study informative but also demands hone
 (Sec.~\ref{sec:method}). (ii)~A reproducible, fairness-enforcing experimental protocol, including a gate that refuses to
 aggregate runs with unequal budgets (Sec.~\ref{sec:setup}). (iii)~An analytical cost model showing that MTP overhead is scale
 dependent (Sec.~\ref{sec:cost}). (iv)~A justified, pre-registered Phase~2 improvement proposal (Sec.~\ref{sec:proposal}).
-\textbf{What this draft does not contain:} trained-model results; those sections are marked.
+(v)~A first, single-seed Base-vs-MTP measurement on a T4 (Sec.~\ref{sec:results}); it is preliminary because seed variance is not yet measured.
 
 \section{Related Work}
 \textbf{Multi-token prediction.} Blockwise parallel decoding \cite{stern2018blockwise} introduced predicting several future
@@ -112,8 +113,10 @@ $k{=}4$, $V{=}16384$ & 43.7M & 447.9 & $1.95\times$ \\
 \end{table}
 At this scale $Vd$ exceeds the cost of a transformer block, so each head adds roughly $23\%$ compute, whereas at 7B parameters
 the same term is a few percent of the model. Equal-\emph{token} comparisons therefore give MTP substantially more compute than NTP;
-we report FLOPs and wall-clock for every arm and plan a compute-matched NTP control. \TODO{replace with measured tokens/s ratio
-from scripts/calibrate.py on the T4; the analytical $1.70\times$ is an estimate until then.}
+we report FLOPs and wall-clock for every arm and plan a compute-matched NTP control. Measured on a T4 with micro-batch 8
+(\texttt{scripts/calibrate.py}), the NTP/MTP($k{=}4$) throughput ratio is $1.99\times$ in eager mode (43.2k vs.\ 21.7k tokens/s) and
+$1.66\times$ with \texttt{torch.compile} (50.6k vs.\ 30.5k), bracketing the analytical $1.70\times$; in the full training runs it was
+$1.93\times$ (Table~\ref{tab:main}).
 
 \subsection{Implementation validation}
 All of the following are automated tests that pass on CPU: logits agree with Hugging Face's \texttt{LlamaForCausalLM} to
@@ -121,37 +124,55 @@ $<10^{-6}$ in float64 for two RoPE bases, with a negative control that fails whe
 $\le t_0$ changes when tokens after $t_0$ are perturbed; incremental KV-cache decoding equals the full forward pass; each auxiliary
 head receives gradient only from its own loss while the trunk receives gradient from every head; vectorised targets equal a
 loop-based reference on random windows with random document boundaries; an interrupted-and-resumed run reproduces the
-uninterrupted trajectory exactly; and the evaluator matches an independent per-token implementation. \emph{Not yet verified:}
-any CUDA/fp16 behaviour.
+uninterrupted trajectory exactly; and the evaluator matches an independent per-token implementation. The same 90 tests also
+pass on the T4 GPU. In both training runs the fp16 loss scale never dropped below its initial $2^{16}$ and no step had a non-finite loss
+or gradient.
 
 \section{Experimental Setup}\label{sec:setup}
 \textbf{Data.} FineWeb-Edu \cite{penedo2024fineweb} (\texttt{sample-10BT}, ODC-By). Documents are assigned to train/val/test by
 $\mathrm{sha256}(\text{id}) \bmod 1000$ (0.5\%/0.5\% val/test), so splits are reproducible without index files; near-duplicate
-leakage across splits is not measured. A byte-level BPE tokenizer with $V{=}8192$ is trained on training text only. \TODO{dataset
-revision hash, token counts, tokenizer SHA-256 from manifest.json.}
+leakage across splits is not measured. A byte-level BPE tokenizer with $V{=}8192$ is trained on the first 300\,MB of training text only.
+Streaming stopped after $7\times10^8$ GPT-2 tokens (the dataset's own count), giving 666{,}531/3{,}301/3{,}437 train/val/test
+documents and 817.3M/4.23M/4.02M tokens of our tokenizer (3.90 bytes/token). Dataset revision
+\texttt{87f09149ef47}; tokenizer SHA-256 \texttt{111139ce5be1}\ldots; both, and per-file SHA-256, are recorded in
+\texttt{manifest.json}.
 
 \textbf{Model and training.} $d{=}512$, $L{=}8$, 8 heads, $T{=}1024$, tied embeddings; AdamW with $(\beta_1,\beta_2)=(0.9,0.95)$,
-weight decay 0.1, gradient clipping 1.0, cosine schedule with warmup, global batch 65{,}536 tokens, fp16 autocast with loss scaling
-(T4 has no bf16). Arms: Base NTP ($k{=}1$), Standard MTP ($k{=}4$; $k{=}2$ as pilot). \TODO{learning rate per arm from the LR sweep;
-total token budget from scripts/budget.py.}
+weight decay 0.1, gradient clipping 1.0, cosine schedule with 200 warmup steps, global batch 65{,}536 tokens (micro-batch 8, 8 accumulation
+steps, identical for both arms), fp16 autocast with loss scaling (T4 has no bf16). Arms: Base NTP ($k{=}1$) and Standard MTP ($k{=}4$); the
+planned $k{=}2$ pilot was not trained. Peak learning rate $10^{-3}$ for both arms; the planned LR sweep was dropped for time
+(Sec.~\ref{sec:limits}). Budget: 521{,}666{,}560 tokens = 7{,}960 optimizer steps, 0.64 epochs of the training split.
 
 \textbf{Budget derivation.} The token budget is derived from measured throughput, not chosen: the largest value such that the slowest
-arm fits a 5\,h run, tokens/parameter $\le20$, and the whole campaign uses $\le60\%$ of the team's quota. \TODO{measured throughput,
-peak memory, resulting budget, GPU model and torch/CUDA versions.}
+arm fits a 5\,h run, tokens/parameter $\le20$, and the whole campaign uses $\le60\%$ of the team's quota. Calibration on a Tesla T4
+(16\,GB, compute capability 7.5; PyTorch 2.11.0, CUDA 13.0, Kaggle) chose micro-batch 8 with \texttt{torch.compile}: 50.6k (NTP) and
+30.5k (MTP) tokens/s, 2.3 and 3.7\,GB peak memory. The binding constraint was the 5\,h MTP run, giving the budget above
+(17.5 tokens per main-path parameter). Configurations above 75\% of GPU memory are excluded (Sec.~\ref{sec:limits}).
+The two arms were trained concurrently on the two T4s of one Kaggle VM, starting from code commit \texttt{27de14a}.
 
 \textbf{Fairness and statistics.} Same data, tokenizer, trunk initialisation (paired seeds), input batches and token budget for all arms.
-At least 3 seeds per arm; mean $\pm$ sample std and paired per-seed differences are reported. The aggregation script refuses to compare runs
+The protocol asks for at least 3 seeds per arm with mean $\pm$ sample std and paired per-seed differences; because of the Phase~1
+deadline only seed~1 was run, so this paper reports a single paired comparison. The aggregation script refuses to compare runs
 whose budget, tokenizer, GPU, precision or trunk size differ. No best-seed selection. The test split is evaluated once per run, after training.
 
-\section{Results}
+\section{Results}\label{sec:results}
 \begin{table}[t]
-\centering\caption{Base NTP vs.\ Standard MTP: main-head validation metrics, mean $\pm$ std over seeds. Generated by
-\texttt{scripts/aggregate\_results.py}.}\label{tab:main}
+\centering\caption{Base NTP vs.\ Standard MTP ($k{=}4$): main-head validation metrics after 521.7M tokens, single seed (no std).
+Generated by \texttt{scripts/aggregate\_results.py}.}\label{tab:main}
 \resizebox{\columnwidth}{!}{%
 \IfFileExists{../results/phase1/results_table.tex}{\input{../results/phase1/results_table.tex}}{\input{results_table_placeholder.tex}}}
 \end{table}
-\TODO{Describe Table~\ref{tab:main}: direction and size of the Base-vs-MTP gap relative to the seed std; peak memory; training time;
-whether the equal-token comparison favours MTP via extra compute. State a negative or null result as such.}
+\textbf{Main head.} Standard MTP is slightly \emph{worse} than Base NTP: validation loss $+0.010$ (3.206 vs.\ 3.196, perplexity 24.69
+vs.\ 24.43) and top-1 accuracy $-0.07$\,pp. The held-out test split, evaluated once after training, agrees: loss 3.197 vs.\ 3.183
+($+0.014$), perplexity 24.46 vs.\ 24.12, 1.180 vs.\ 1.175 bits per byte. With one seed we cannot tell whether a $0.3\%$ relative gap
+exceeds seed noise, so we report it as ``no benefit from MTP at this scale'', not as a significant degradation. This happened although the
+equal-token comparison gives MTP about $1.7\times$ the compute.
+\textbf{Training dynamics.} The gap is not constant (per-step values in \texttt{results/phase1/runs}): MTP is behind at step 500 ($+0.031$),
+slightly ahead between steps 1{,}500 and 3{,}500 (best $-0.010$ at step 2{,}000), and falls behind from step 4{,}000 on, ending near $+0.010$.
+\textbf{Auxiliary heads.} Test top-1 accuracy of heads 2/3/4 is 20.9\%/12.6\%/8.9\% (main head 39.7\%), so drafted tokens beyond $t{+}2$
+are rarely right, which matters for the speculative-decoding target of Phase~2.
+\textbf{Cost.} MTP took 5.12\,h vs.\ 2.65\,h ($1.93\times$; 28.3k vs.\ 54.7k tokens/s) and 3.87 vs.\ 2.45\,GB peak memory, with
+$39.5$M vs.\ $29.9$M trained parameters.
 
 \section{Phase 2 Improvement Proposal: Soft-MTP}\label{sec:proposal}
 \textbf{Design.} For $i\ge2$, the gradient of head $i$'s cross-entropy at its hidden state decomposes exactly as
@@ -181,15 +202,22 @@ wall-clock speed-up. \emph{Controls and ablations:} parameter-matched deeper NTP
 routing, $k\in\{2,4\}$, forward-curriculum comparator. \emph{Honest expectation:} Standard MTP loses to Base NTP on main-head perplexity at
 this scale, and Soft-MTP's effect may fall within seed noise; a null result will be reported as such.
 
-\section{Limitations}
+\section{Limitations and Deviations}\label{sec:limits}
 Single small model family and one dataset; vocabulary size ($8192$) changes how hard MTP is and is not ablated; random-window sampling with
 replacement; no document-level attention masking; near-duplicate leakage unmeasured; GPU results are compared statistically, not bitwise;
-Soft-MTP evidence is a non-peer-reviewed preprint at larger scale. \TODO{add failed/unsuccessful attempts and any deviations from the plan
-as they occur.}
+Soft-MTP evidence is a non-peer-reviewed preprint at larger scale.
+\textbf{Deviations from the plan.} (i)~One seed instead of three, so no seed variance and no significance statement; the Phase~2
+non-inferiority margin must come from new seeds. (ii)~No LR sweep: both arms use $10^{-3}$, which may favour one arm. (iii)~The $k{=}2$
+pilot was not run. (iv)~Both arms ran concurrently on one VM sharing its CPU, so wall-clock numbers include that contention.
+\textbf{Failed attempt.} The first GPU job picked micro-batch 32 with compilation for MTP (13.2 of 14.6\,GB in calibration), and its
+smoke test, which ran without compilation, ran out of memory. We added a 75\% memory-headroom rule to the budget step and passed the
+compile flag to the smoke test; the second job chose micro-batch 8 and completed both runs.
 
 \section{Conclusion}
-Phase~1 delivers a validated implementation and a controlled protocol; the Base-vs-MTP measurements and their interpretation are
-\TODO{pending the GPU campaign}. The Phase~2 proposal is justified, falsifiable, and designed so that a negative result is informative.
+Phase~1 delivers a validated implementation, a controlled protocol, and a first measurement: at 30M parameters and 0.5B tokens,
+standard 4-head MTP gives no main-head benefit over NTP (validation loss $+0.010$, single seed) at $1.93\times$ the training time,
+in line with prior reports for small models. This motivates a Phase~2 method that targets what MTP heads are used for, drafting
+for speculative decoding, rather than NTP perplexity. The Phase~2 proposal is justified, falsifiable, and designed so that a negative result is informative.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

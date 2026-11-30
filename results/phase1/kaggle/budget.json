@@ -1,0 +1,37 @@
+{
+ "tokens_per_run": 523632640,
+ "steps_per_run": 7990,
+ "tokens_per_param": 17.51682795238503,
+ "binding_constraint": "time",
+ "tokens_per_s_by_arm": {
+  "base_ntp": 48844.47273606067,
+  "mtp_k4": 30624.58689360572
+ },
+ "calibration_trial_used": {
+  "base_ntp": {
+   "k": 1,
+   "micro_batch": 32,
+   "compile": true,
+   "peak_mem_gb": 8.116470336914062,
+   "cost_multiplier": 1.0
+  },
+  "mtp_k4": {
+   "k": 4,
+   "micro_batch": 32,
+   "compile": true,
+   "peak_mem_gb": 13.234460830688477,
+   "cost_multiplier": 1.0
+  }
+ },
+ "hours_per_run_by_arm": {
+  "base_ntp": 3.1346220050665203,
+  "mtp_k4": 4.999543654131575
+ },
+ "campaign_gpu_hours": 8.134165659198095,
+ "campaign_quota_available": 18.0,
+ "weeks_of_team_quota": 0.27113885530660314,
+ "n_params_main": 29893120,
+ "warnings": [],
+ "micro_batch": 32,
+ "compile": true
+}
