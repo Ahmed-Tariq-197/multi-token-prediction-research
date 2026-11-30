@@ -152,7 +152,7 @@ def render_latex(summary: dict) -> str:
 
     cols = [m for m in METRICS if m[0] in ("val_loss", "val_ppl", "val_top1", "train_h", "peak_gb")]
     out = [r"\begin{tabular}{l c c " + "c " * len(cols) + "}", r"\toprule",
-           "Model & $k$ & Seeds & " + " & ".join(m[1] for m in cols) + r" \\", r"\midrule"]
+           "Model & $k$ & Seeds & " + " & ".join(m[1].replace("%", r"\%") for m in cols) + r" \\", r"\midrule"]
     for name, e in summary["arms"].items():
         cells = [_fmt(e.get(m[0]), m[3]).replace("±", r"$\pm$") for m in cols]
         out.append(f"{esc(name)} & {e['k']} & {len(e['seeds'])} & " + " & ".join(cells) + r" \\")

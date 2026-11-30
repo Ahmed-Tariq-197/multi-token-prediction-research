@@ -5,6 +5,13 @@
 | base_ntp | 1 | 1 | 3.1959 | 24.43 | 39.62 | 2.65 | 2.45 | 54,670 |
 | mtp_k4 | 4 | 1 | 3.2062 | 24.69 | 39.55 | 5.12 | 3.87 | 28,306 |
 
+Test split (evaluated once, main head):
+
+| Model | Test loss | Test PPL | Test top-1 (%) |
+|---|---|---|---|
+| base_ntp | 3.1832 | 24.12 | 39.85 |
+| mtp_k4 | 3.1971 | 24.46 | 39.68 |
+
 Paired difference vs `base_ntp` (same seed = same init and batches; positive loss = worse):
 
 | Model | n pairs | Δ val loss | Δ val PPL | Δ top-1 (pp) |
