@@ -19,9 +19,9 @@ Test counts are deliberately not hard-coded here: CI output is the source of tru
 - [x] Campaign runner (`scripts/run_phase1.py`) and results aggregator (`scripts/aggregate_results.py`): tested against
       hand-computed statistics; fairness gate and test-once behaviour tested
 - [x] Draft paper `paper/main.tex` (IEEE, compiles cleanly with latexmk on the authoring machine, bibliography clean);
-      all pending items are red TODOs — **[ ] none may remain at submission**
-- [~] Bibliography: entries marked `[memory]` in `paper/references.bib` still need verification
-- [x] `paper compiles` CI job executed on GitHub (commands verified locally only)
+      all red TODOs resolved (0 remain, PR #9)
+- [x] Bibliography: the former `[memory]` entries verified against the arXiv API (29 Nov 2026), marked `[verified]`
+- [x] `paper compiles` CI job executed on GitHub and green (PR #9, main)
 - [x] Team names, dataset revision, tokenizer hash, budget, GPU model and all measured numbers filled in
 
 ## Experiments / science
