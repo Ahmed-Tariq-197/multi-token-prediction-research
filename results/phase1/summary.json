@@ -1,0 +1,179 @@
+{
+  "arms": {
+    "base_ntp": {
+      "seeds": [
+        1
+      ],
+      "k": 1,
+      "params_main_path": 29893120,
+      "params_total": 29893120,
+      "tokens_seen": 521666560,
+      "val_loss": {
+        "mean": 3.1958701564981524,
+        "std": null,
+        "values": [
+          3.1958701564981524
+        ]
+      },
+      "val_ppl": {
+        "mean": 24.431423607589615,
+        "std": null,
+        "values": [
+          24.431423607589615
+        ]
+      },
+      "val_top1": {
+        "mean": 39.61502046301387,
+        "std": null,
+        "values": [
+          39.61502046301387
+        ]
+      },
+      "train_h": {
+        "mean": 2.6505911537933344,
+        "std": null,
+        "values": [
+          2.6505911537933344
+        ]
+      },
+      "peak_gb": {
+        "mean": 2.4529590606689453,
+        "std": null,
+        "values": [
+          2.4529590606689453
+        ]
+      },
+      "tok_per_s": {
+        "mean": 54669.83377289131,
+        "std": null,
+        "values": [
+          54669.83377289131
+        ]
+      },
+      "test_loss": {
+        "mean": 3.183228031031755,
+        "std": null,
+        "values": [
+          3.183228031031755
+        ]
+      },
+      "test_ppl": {
+        "mean": 24.12450263946363,
+        "std": null,
+        "values": [
+          24.12450263946363
+        ]
+      },
+      "test_top1": {
+        "mean": 39.85287183765911,
+        "std": null,
+        "values": [
+          39.85287183765911
+        ]
+      }
+    },
+    "mtp_k4": {
+      "seeds": [
+        1
+      ],
+      "k": 4,
+      "params_main_path": 29893120,
+      "params_total": 39531520,
+      "tokens_seen": 521666560,
+      "val_loss": {
+        "mean": 3.206217149656786,
+        "std": null,
+        "values": [
+          3.206217149656786
+        ]
+      },
+      "val_ppl": {
+        "mean": 24.685527720236788,
+        "std": null,
+        "values": [
+          24.685527720236788
+        ]
+      },
+      "val_top1": {
+        "mean": 39.546683159245006,
+        "std": null,
+        "values": [
+          39.546683159245006
+        ]
+      },
+      "train_h": {
+        "mean": 5.11928071815083,
+        "std": null,
+        "values": [
+          5.11928071815083
+        ]
+      },
+      "peak_gb": {
+        "mean": 3.8722972869873047,
+        "std": null,
+        "values": [
+          3.8722972869873047
+        ]
+      },
+      "tok_per_s": {
+        "mean": 28306.19881109406,
+        "std": null,
+        "values": [
+          28306.19881109406
+        ]
+      },
+      "test_loss": {
+        "mean": 3.1971106277924677,
+        "std": null,
+        "values": [
+          3.1971106277924677
+        ]
+      },
+      "test_ppl": {
+        "mean": 24.46174889218797,
+        "std": null,
+        "values": [
+          24.46174889218797
+        ]
+      },
+      "test_top1": {
+        "mean": 39.67613263116132,
+        "std": null,
+        "values": [
+          39.67613263116132
+        ]
+      }
+    }
+  },
+  "paired_vs_baseline": {
+    "mtp_k4": {
+      "seeds": [
+        1
+      ],
+      "n": 1,
+      "val_loss": {
+        "mean": 0.010346993158633744,
+        "std": null,
+        "values": [
+          0.010346993158633744
+        ]
+      },
+      "val_ppl": {
+        "mean": 0.25410411264717325,
+        "std": null,
+        "values": [
+          0.25410411264717325
+        ]
+      },
+      "val_top1": {
+        "mean": -0.06833730376886393,
+        "std": null,
+        "values": [
+          -0.06833730376886393
+        ]
+      }
+    }
+  },
+  "baseline": "base_ntp",
+  "mismatch_override": false
+}

@@ -50,6 +50,8 @@ def test_aggregate_matches_hand_computed_statistics(campaign, tmp_path):
     assert "| base_ntp | 1 | 3 |" in md and "Paired difference" in md
     tex = (out / "results_table.tex").read_text(encoding="utf-8")
     assert r"\toprule" in tex and r"base\_ntp" in tex and r"$\pm$" in tex
+    # an unescaped % would comment out the rest of the header row and break the paper build
+    assert r"Top-1 (\%)" in tex
 
 
 def test_aggregate_refuses_unequal_budgets_unless_overridden(campaign, tmp_path):

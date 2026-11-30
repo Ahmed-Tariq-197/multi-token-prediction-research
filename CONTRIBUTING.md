@@ -33,6 +33,9 @@ docs/WORKFLOW.md). Re-apply the work with `git cherry-pick` or open a new branch
 * The scaffold history (`feat(phase1): add reproducible MTP research scaffold`) and the audit commits that follow it are
   AI-assisted; the audit commits carry the author "Claude (AI-assisted authoring)" so provenance is visible in `git log`.
 
+## Team
+Mohamed Mostafa Awad · Marawan Khaled · Ahmed Tariq · Abanob Yousry Fahmy
+
 ## Module ownership (fill in; every module also has a different reviewer)
 | Module | Owner | Reviewer |
 |---|---|---|

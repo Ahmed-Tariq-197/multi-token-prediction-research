@@ -1,0 +1,86 @@
+{
+  "config": {
+    "name": "base_ntp",
+    "seed": 1,
+    "model": {
+      "vocab_size": 8192,
+      "d_model": 512,
+      "n_layers": 8,
+      "n_heads": 8,
+      "ffn_hidden": 1408,
+      "max_seq_len": 1024,
+      "rope_theta": 10000.0,
+      "norm_eps": 1e-05,
+      "num_pred_heads": 1,
+      "eos_id": 0
+    },
+    "loss": {
+      "lam": 1.0,
+      "mask_cross_document": true
+    },
+    "data": {
+      "train_bin": "data/fineweb_edu_8k/train.bin",
+      "val_bin": "data/fineweb_edu_8k/val.bin",
+      "test_bin": "data/fineweb_edu_8k/test.bin",
+      "manifest": "data/fineweb_edu_8k/manifest.json",
+      "seq_len": 1024,
+      "max_horizon": 8,
+      "data_seed": null
+    },
+    "train": {
+      "total_tokens": 521666560,
+      "global_batch_tokens": 65536,
+      "micro_batch_size": 8,
+      "lr": 0.001,
+      "min_lr_ratio": 0.1,
+      "warmup_steps": 200,
+      "weight_decay": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "grad_clip": 1.0,
+      "precision": "fp16",
+      "compile": true,
+      "device": null,
+      "log_every": 20,
+      "eval_every": 500,
+      "eval_windows": 256,
+      "ckpt_every": 200,
+      "out_dir": "runs/base_ntp_s1"
+    }
+  },
+  "fingerprint": "28554da15e81",
+  "trajectory_fingerprint": "8cd3a6469aa8",
+  "effective_precision": "fp16",
+  "env": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "tokenizers": "0.23.3",
+    "transformers": "5.20.2",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cuda_available": true,
+    "gpu": "Tesla T4",
+    "gpu_mem_gb": 14.56,
+    "compute_capability": "7.5",
+    "cuda": "13.0",
+    "n_gpus": 1,
+    "git_commit": "27de14a",
+    "git_dirty": true
+  },
+  "data_provenance": {
+    "manifest_present": true,
+    "tokenizer_sha256": "111139ce5be1f46d1e5d17aec03c4569b9a41f996394f8f3e4b2906d280c881b",
+    "dataset": "HuggingFaceFW/fineweb-edu",
+    "dataset_revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+    "split_rule": "sha256(id)%1000 < 5 val; < 10 test; else train",
+    "train_tokens": 817294333,
+    "val_tokens": 4233013,
+    "train_epochs_estimate": 0.6382848123822731
+  },
+  "params_main_path": 29893120,
+  "params_total": 29893120,
+  "total_steps": 7960,
+  "grad_accum": 8
+}
