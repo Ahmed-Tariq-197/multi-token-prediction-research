@@ -50,6 +50,11 @@ Set-Location paper; latexmk -pdf main.tex                                  # pic
 `run_phase1.py` skips finished runs and resumes interrupted ones; `aggregate_results.py` refuses to compare runs with
 different budgets/tokenizers/GPU/precision. The paper draft (`paper/`) marks every unmeasured item as a red TODO.
 
+**Notebooks.** `kaggle/` (data prep, then seed 1 of both arms on a Kaggle T4). [`colab/phase1_colab.ipynb`](colab/phase1_colab.ipynb)
+runs the remaining seeds on a Colab T4, keeping data, checkpoints and results on Google Drive so a disconnect only
+means re-running it. It copies the trajectory settings from the committed seed-1 records and refuses to start if
+the code, configs or tokenizer hash no longer match them.
+
 ## Notation
 `k` = total number of prediction heads, including the main head. Head `i` predicts `x_{t+i}`; head 1 is the main NTP
 head; `k = 1` is Base NTP. `L = L_1 + λ/(k-1) · Σ_{i≥2} L_i`. Valid-position rule: a target is used only if no EOS lies
