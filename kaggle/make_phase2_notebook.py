@@ -133,6 +133,31 @@ print("bundle:", bundle + ".zip")
 '''
 
 
+EVAL_ONLY = '''# Fallback / re-run: inference evaluation + bonus on the checkpoints of mtp-phase1-run2, mtp-phase2-a, mtp-phase2-b
+import glob, os, subprocess, sys, shutil
+W = "/kaggle/working"
+BRANCH = "phase2/soft-mtp"
+subprocess.run(f"rm -rf /tmp/repo && git clone -q --branch {BRANCH} "
+               "https://github.com/Ahmed-Tariq-197/multi-token-prediction-research.git /tmp/repo", shell=True, check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", "/tmp/repo"], check=True)
+os.chdir("/tmp/repo")
+mans = [p for p in glob.glob("/kaggle/input/**/manifest.json", recursive=True)
+        if os.path.exists(os.path.join(os.path.dirname(p), "val.bin"))]
+os.makedirs("data", exist_ok=True)
+os.symlink(os.path.dirname(mans[0]), "data/fineweb_edu_8k")
+dirs = sorted({os.path.dirname(p) for p in glob.glob("/kaggle/input/**/runs/*/final.pt", recursive=True)},
+              key=os.path.basename)
+print(dirs)
+r = subprocess.run([sys.executable, "scripts/eval_phase2.py", "--run-dirs", *dirs, "--out", f"{W}/eval"],
+                   capture_output=True, text=True)
+print(r.stdout[-8000:], r.stderr[-4000:])
+base = [d for d in dirs if d.endswith("base_ntp_s1")][0]
+r = subprocess.run([sys.executable, "scripts/bench_bonus.py", "--run-dir", base, "--out", f"{W}/bonus"],
+                   capture_output=True, text=True)
+print(r.stdout[-4000:], r.stderr[-4000:])
+'''
+
+
 def cell(src, kind="code"):
     c = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True)}
     if kind == "code":
@@ -154,6 +179,10 @@ def build(tag: str) -> dict:
 
 if __name__ == "__main__":
     out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(__file__)
+    nb = build("A")
+    nb["cells"] = [cell("# 04 - Phase 2 inference evaluation only (fallback)", "markdown"), cell(EVAL_ONLY)]
+    with open(os.path.join(out_dir, "04_eval_phase2_gpu.ipynb"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(nb, f, indent=1)
     for tag in ("A", "B"):
         path = os.path.join(out_dir, f"03_train_phase2_gpu_{tag}.ipynb")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
