@@ -39,6 +39,8 @@ class LossConfig:
     # L = L_1 + lam/(k-1) * sum_{i=2..k} L_i ; each L_i is a mean over head i's valid positions.
     lam: float = 1.0
     mask_cross_document: bool = True
+    # Phase 2: target of the auxiliary heads. hard = Standard MTP, soft = Soft-MTP (Improved MTP), kl = ablation.
+    aux_target: str = "hard"
 
 
 @dataclass
@@ -101,6 +103,8 @@ class RunConfig:
         for k in ("train_bin", "val_bin", "test_bin", "manifest"):
             d["data"].pop(k, None)
         d["data"]["data_seed"] = self.seed if self.data.data_seed is None else self.data.data_seed
+        if d["loss"].get("aux_target") == "hard":   # default: keeps Phase 1 trajectory fingerprints valid
+            d["loss"].pop("aux_target")
         return d
 
     def trajectory_fingerprint(self) -> str:
@@ -187,3 +191,5 @@ def validate(cfg: RunConfig) -> None:
         raise ValueError("need lr > 0, 0 <= min_lr_ratio <= 1, warmup_steps >= 0")
     if lo.lam < 0:
         raise ValueError("loss.lam must be >= 0")
+    if lo.aux_target not in ("hard", "soft", "kl"):
+        raise ValueError("loss.aux_target must be hard, soft or kl")
