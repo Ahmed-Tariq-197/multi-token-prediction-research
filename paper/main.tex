@@ -156,8 +156,8 @@ head. $\tau$: tokens per verifier pass in lossless self-speculative decoding (ta
 non-inferiority vs. margin from ablation seed spread}.
 \textbf{Target metric.} Greedy $\tau$ is \MtpTauG{} for Standard MTP and \SoftTauG{} for the Improved model; at $T{=}1$ it is \MtpTauS{} vs.\
 \SoftTauS. \TODO{interpretation}. Speculative outputs were identical to plain greedy decoding for \MtpIdentical{} and \SoftIdentical{} of the
-prompts. In fp16 the verifier evaluates several positions in one pass, so a near-tie argmax can flip; this is a numerical effect, not a
-failure of the acceptance rule, which is exact in float64 (tests).
+prompts. In fp16 the verifier evaluates several positions in one pass, so a near-tie argmax can flip. This is a numerical effect, not a
+failure of the acceptance rule: with fp32 weights all 40 sequences were identical (Sec.~\ref{sec:discussion}).
 \textbf{Wall clock.} On the T4, speculative decoding with the model's own heads is \MtpSpeedup$\times$ (Standard) and \SoftSpeedup$\times$
 (Improved) faster than plain decoding of the same model. A 30M model at batch~1 is launch-bound, so a pass over 4 tokens costs about as
 much as a pass over one, and the speed-up approaches $\tau$ minus the cost of the three auxiliary blocks.
@@ -184,10 +184,25 @@ only the first $D$ auxiliary heads draft.}\label{fig:accept}
 \end{table}
 \textbf{(A) What matters: routing or distilling?} Hard, Soft-MTP and explicit-KL targets at $k{=}4$, two seeds (Table~\ref{tab:abl}).
 Paired differences (same seed, same init and batches): soft$-$hard $\Delta$loss = \PairSoftHardFLossVals, $\Delta\tau_{\text{greedy}}$ =
-\PairSoftHardFTauGVals; KL$-$soft $\Delta$loss = \PairKlSoftFLossVals, $\Delta\tau$ = \PairKlSoftFTauGVals. \TODO{interpretation}.
+\PairSoftHardFTauGVals; KL$-$soft $\Delta$loss = \PairKlSoftFLossVals, $\Delta\tau$ = \PairKlSoftFTauGVals.
+Routing alone raises greedy $\tau$ by \PairSoftHardFTauG{} tokens per pass on average, positive for every seed and several times the paired spread.
+The main-head loss moves by \PairSoftHardFLoss, an order of magnitude below the seed-to-seed spread of either arm. Two further observations
+locate the gain. The auxiliary heads' cross-entropy against the \emph{data} rises (head~2: \AblHardFHeadTwo{} $\to$ \AblSoftFHeadTwo),
+as expected when the target becomes the main head's distribution. Teacher-forced agreement with the main head on \emph{real} text and $\tau$ at
+$T{=}1$ do not change measurably (\AblHardFAgree{} vs.\ \AblSoftFAgree; \AblHardFTauS{} vs.\ \AblSoftFTauS). The gain therefore appears on the
+model's own greedy continuations. Our hypothesis, not tested here, is that distillation helps most where the main head is confident, which is
+where greedy drafts are verified. Explicit KL gives the same head and trunk gradient as Soft-MTP but also trains the shared unembedding toward $q$.
+It increases main-head loss (\PairKlSoftFLoss) and does not increase $\tau$ further. The useful part is the routing, not distilling the shared
+output layer, which matches the motivation of \cite{teoh2026softmtp}.
 \textbf{(B) Horizon.} With $k{=}2$ there is one drafter and $\tau\le2$. Soft$-$hard at $k{=}2$: $\Delta$loss = \PairSoftHardTLossVals,
-$\Delta\tau$ = \PairSoftHardTTauGVals. \TODO{interpretation}.
-\textbf{(C) Draft length} (Fig.~\ref{fig:accept}, right; no retraining). \TODO{interpretation}.
+$\Delta\tau$ = \PairSoftHardTTauGVals. The direction is the same as at $k{=}4$ but the gain is a third as large. With one draft position
+there is less room for gain, and the second head is the easiest one to train with hard targets. With hard targets at $k{=}4$ the main-head
+loss (\AblHardFLoss) is not worse than at $k{=}2$ (\AblHardTLoss) at this budget.
+\textbf{(C) Draft length} (Fig.~\ref{fig:accept}, right; Standard MTP, full budget, no retraining). Drafting with $D{=}1,2,3$ heads gives
+$\tau=$ \MtpDraftTauA, \MtpDraftTauB, \MtpDraftTauC{} and wall-clock speed-ups \MtpDraftSpeedA, \MtpDraftSpeedB, \MtpDraftSpeedC$\times$.
+Each further head adds less $\tau$ because acceptance is conditional on all earlier drafts. Each head also costs a full transformer block per
+pass, so on the T4 the third head roughly pays for itself and no more. Separate timings of the same configuration differ by about $\pm0.05\times$
+on the shared VM, so we do not rank $D{=}2$ against $D{=}3$.
 
 \section{Bonus: Static KV Cache with CUDA Graph Capture}\label{sec:bonus}
 \textbf{Method.} This optimisation is independent of MTP and of speculative decoding. Profiling-first reasoning (ADR-007) says that a 30M model
@@ -208,8 +223,11 @@ standard decoder's.}\label{tab:bonus}
 \textbf{Results} (Table~\ref{tab:bonus}). For \BonusLongN{} new tokens, standard decoding runs at \BonusBaseLongMs\,ms/token
 (\BonusBaseLongTokS{} tok/s). The static-cache graph decoder runs at \BonusGraphLongMs\,ms/token (\BonusGraphLongTokS{} tok/s), a
 \BonusGraphLongSpeed$\times$ speed-up. The static cache alone gives \BonusStaticLongSpeed$\times$, so almost all of the gain comes from removing
-launch overhead. \BonusGraphLongSame{} of the sequences are identical to standard decoding (token agreement \BonusGraphLongAgree). Peak memory is
-\BonusGraphLongMem{} vs.\ \BonusBaseLongMem\,GB, because the cache is allocated for the maximum length up front.
+launch overhead; on its own the static cache is slightly slower, because it attends over every slot. \BonusGraphLongSame{} of the
+sequences are identical to standard decoding (token agreement \BonusGraphLongAgree). Peak memory is \BonusGraphLongMem{} vs.\
+\BonusBaseLongMem\,GB: the cache is preallocated, but no concatenated copies are made. The speed-up is lower for short outputs
+(\BonusGraphShortSpeed$\times$ at \BonusShortN{} tokens), where the unchanged prefill is a larger share. It also depends on the host CPU, which
+sets the launch overhead: on a laptop RTX~3050 the same code reached $8.2\times$ (1.00\,ms/token), with identical outputs.
 \textbf{Trade-offs.} The graph is captured for a fixed batch size and maximum length (re-capture is needed to change them). It does not cover
 prefill or sampling with host-side logic. The gain shrinks for larger models, which become memory-bound, and it is complementary to speculative
 decoding, which cuts the number of passes rather than the cost of each pass.
@@ -221,11 +239,23 @@ Neither MTP model has more inference compute on the main head than Base NTP. The
 32\% more parameters. Because neither beats Base NTP on main-head loss, the extra parameters and compute did not buy quality at this scale. We did
 not train the pre-registered parameter-matched or compute-matched NTP controls (Sec.~\ref{sec:limits}); they would matter only if an MTP variant had
 beaten NTP.
-\textbf{Why the effect is small.} \TODO{after results}.
+\textbf{Why the effect is small.} Soft-MTP changes where the auxiliary heads' gradient points, not their capacity. At 30M parameters the
+heads are weak: on real text head~2 matches the main head's argmax only about a third of the time (\MtpAgreeA{} for Standard MTP), and heads 3--4
+far less often. Routing removes a noise term from that gradient but cannot add information that the trunk does not encode. At $T{=}1$ acceptance is
+limited by the overlap of two broad distributions, which the routing does not change. In wall-clock terms each auxiliary block costs as much as
+one trunk layer per pass (3 of 11 blocks for $k{=}4$), so a gain of 0.15 in $\tau$ becomes a smaller gain in speed. The reported gains at
+167M--1.2B parameters are also modest (about 2\% longer acceptance \cite{teoh2026softmtp}); ours is larger in relative terms, but it is measured at 1/4 budget
+with few seeds.
 \textbf{Negative results and unsuccessful attempts.} (i)~On a CPU, speculative decoding with Standard MTP was 0.98$\times$ plain decoding despite
 $\tau\approx1.8$ in our first test: a compute-bound device pays for every verified token, so the method needs a launch- or memory-bound regime
 such as a GPU at batch~1. (ii)~In Phase~1 the first GPU job ran out of memory (micro-batch 32 with compilation); a 75\% memory-headroom rule
-fixed it. \TODO{others from Phase 2 runs}.
+fixed it. (iii)~The first Phase~2 kernel never started the full-budget Soft-MTP run. An empty command-line argument (\texttt{--name-suffix}
+with no value) made the launcher exit at once while the ablation runs on the second GPU went ahead. We noticed it only when the kernel finished,
+fixed it (\texttt{kaggle/make\_phase2\_notebook.py}) and re-ran the job in a separate kernel, which delayed the main result by about four hours. (iv)~Greedy
+speculative outputs in fp16 are not always identical to plain decoding (\MtpIdentical{} of sequences for Standard MTP). The verifier scores
+several positions in one pass, and near-tie argmaxes round differently than in a one-token pass. Re-running the same 40 prompts with fp32 weights
+gave 40/40 identical sequences (\texttt{results/phase2/eval\_fp32\_check}), so the acceptance rule is exact and the difference is numerical. (v)~A static KV
+cache without graph capture is \BonusStaticLongSpeed$\times$ standard decoding, which is slightly slower (Sec.~\ref{sec:bonus}).
 
 \section{Limitations and Deviations from the Pre-registration}\label{sec:limits}
 The three-model comparison is single-seed (each 5\,h run uses a sixth of a weekly GPU quota). Seed variation is reported for the ablations only,

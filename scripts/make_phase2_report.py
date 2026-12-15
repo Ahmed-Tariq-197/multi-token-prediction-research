@@ -246,11 +246,13 @@ def numbers_tex(main, abl, pairs, bonus) -> str:
              "mtp_k2_short": "AblHardT", "soft_mtp_k2_short": "AblSoftT"}
     for r in abl:
         n = names[r["arm"]]
-        for key in ("val_loss", "tau_greedy", "tau_T1", "agree2"):
-            xs = r[key]
-            tag = {"val_loss": "Loss", "tau_greedy": "TauG", "tau_T1": "TauS", "agree2": "Agree"}[key]
-            put(n + tag, st.fmean(xs) if xs else None, "{:.4f}" if key == "val_loss" else "{:.3f}")
-            put(n + tag + "Sd", st.stdev(xs) if len(xs) > 1 else None, "{:.4f}" if key == "val_loss" else "{:.3f}")
+        for key in ("val_loss", "tau_greedy", "tau_T1", "agree2", "head2_loss"):
+            xs = [x for x in r[key] if x is not None]
+            tag = {"val_loss": "Loss", "tau_greedy": "TauG", "tau_T1": "TauS", "agree2": "Agree",
+                   "head2_loss": "HeadTwo"}[key]
+            fmt = "{:.4f}" if key in ("val_loss", "head2_loss") else "{:.3f}"
+            put(n + tag, st.fmean(xs) if xs else None, fmt)
+            put(n + tag + "Sd", st.stdev(xs) if len(xs) > 1 else None, fmt)
         put(n + "N", len(r["seeds"]), "{}")
     pn = {"soft − hard (k=4)": "PairSoftHardF", "KL − soft (k=4)": "PairKlSoftF", "soft − hard (k=2)": "PairSoftHardT"}
     for key, p in pairs.items():
