@@ -71,6 +71,11 @@ def _pick(logits, temperature, gen):
     return int(torch.multinomial(_probs(logits, temperature), 1, generator=gen))
 
 
+def _argmax_all(main, aux) -> list[list[int]]:
+    """Row 0: verifier argmax at every position of the pass; row j: drafter j's argmax at every position."""
+    return torch.stack([main[0]] + [a[0] for a in aux]).argmax(-1).tolist()
+
+
 def _sync(device):
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -114,12 +119,17 @@ def generate_speculative(model: MTPModel, prompt: torch.Tensor, n_new: int, temp
     with ctx:
         main, aux, past, apast = _forward_all(model, prompt, None, None, D)
     L = prompt.shape[1]
-    f = _pick(main[0, -1], temperature, generator)
-    q_last = [a[0, -1] for a in aux]
+    greedy = temperature == 0
+    if greedy:   # one device->host transfer per step: argmax of the verifier and of every drafter at every position
+        am = _argmax_all(main, aux)
+        f, q_last = am[0][-1], [row[-1] for row in am[1:]]
+    else:
+        f = _pick(main[0, -1], temperature, generator)
+        q_last = [a[0, -1] for a in aux]
     while len(st.tokens) < n_new:
         drafts = []
         for j in range(D):
-            d = _pick(q_last[j], temperature, generator)
+            d = q_last[j] if greedy else _pick(q_last[j], temperature, generator)
             if draft_override is not None:
                 o = draft_override(L + 1 + j, j)
                 d = d if o is None else o
@@ -128,18 +138,20 @@ def generate_speculative(model: MTPModel, prompt: torch.Tensor, n_new: int, temp
         with ctx:
             main, aux, past, apast = _forward_all(model, ids, past, apast, D)
         st.forwards += 1
+        if greedy:
+            am = _argmax_all(main, aux)
         m, nxt = 0, None
         for j, d in enumerate(drafts):
             st.draft_attempts[j] += 1
-            if temperature == 0:
-                ok = int(main[0, j].argmax()) == d
+            if greedy:
+                ok = am[0][j] == d
             else:
                 p, q = _probs(main[0, j], T), _probs(q_last[j], T)
                 u = torch.rand((), generator=generator, dtype=torch.float64)
                 ok = bool(u.item() < min(1.0, (p[d] / q[d].clamp_min(1e-300)).item()))
             if not ok:
-                if temperature == 0:
-                    nxt = int(main[0, j].argmax())
+                if greedy:
+                    nxt = am[0][j]
                 else:
                     r = (p - q).clamp_min(0)
                     r = r / r.sum() if r.sum() > 0 else p
@@ -148,12 +160,12 @@ def generate_speculative(model: MTPModel, prompt: torch.Tensor, n_new: int, temp
             st.draft_accepts[j] += 1
             m += 1
         if nxt is None:
-            nxt = _pick(main[0, D], temperature, generator)
+            nxt = am[0][D] if greedy else _pick(main[0, D], temperature, generator)
         st.tokens.extend([f] + drafts[:m])
         st.accepted_per_step.append(1 + m)
         keep = L + 1 + m
         past, apast = _truncate(past, keep), _truncate(apast, keep)
-        q_last = [a[0, m] for a in aux]
+        q_last = [row[m] for row in am[1:]] if greedy else [a[0, m] for a in aux]
         L, f = keep, nxt
     st.tokens = st.tokens[:n_new]
     _sync(dev)

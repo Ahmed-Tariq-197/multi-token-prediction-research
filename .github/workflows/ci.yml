@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -55,3 +56,8 @@ jobs:
       - name: Build
         working-directory: paper
         run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+      - name: Upload the PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-pdf
+          path: paper/main.pdf
