@@ -1,4 +1,4 @@
-"""Writes kaggle/03_train_phase2_gpu.ipynb (one notebook; the TAG/JOBS cell selects kernel A or B).
+"""Writes kaggle/03_train_phase2_gpu_{A,B,C}.ipynb (the TAG/JOBS cell selects the kernel) and 04_eval_phase2_gpu.ipynb.
 
   python kaggle/make_phase2_notebook.py            # then push with the Kaggle CLI (see docs/WORKFLOW.md)
 """
@@ -25,6 +25,9 @@ JOBS = {
     "B": [[("mtp_k4", [2], "_short", "SHORT"), ("soft_mtp_k4", [2], "_short", "SHORT"),
            ("kl_mtp_k4", [2], "_short", "SHORT")],
           [("mtp_k2", [1, 2], "_short", "SHORT"), ("soft_mtp_k2", [1, 2], "_short", "SHORT")]],
+    # re-run of A's GPU-0 job (it never started in A: empty --name-suffix) + a third ablation seed
+    "C": [[("soft_mtp_k4", [1], "", "FULL")],
+          [("mtp_k4", [3], "_short", "SHORT"), ("soft_mtp_k4", [3], "_short", "SHORT")]],
 }
 
 SETUP = '''import glob, json, os, shutil, subprocess, sys, time
@@ -72,7 +75,9 @@ for gpu, jobs in enumerate(JOBS):
     for arm, seeds, suffix, budget in jobs:
         tokens = FULL if budget == "FULL" else SHORT
         cmd = [sys.executable, "scripts/run_phase1.py", "--arms", arm, "--seeds", *map(str, seeds),
-               "--name-suffix", suffix, "--set", f"train.total_tokens={tokens}", *COMMON]
+               "--set", f"train.total_tokens={tokens}", *COMMON]
+        if suffix:                       # an empty suffix must not be passed (argparse needs a value)
+            cmd[cmd.index("--set"):cmd.index("--set")] = ["--name-suffix", suffix]
         if budget == "FULL":
             cmd.append("--test-eval")
         lines.append(" ".join(cmd))
@@ -103,6 +108,7 @@ for d in glob.glob(f"{W}/runs/*_s*"):
         os.remove(os.path.join(d, "latest.pt"))       # keep only final weights in the output
 subprocess.run("git pull -q origin " + BRANCH + " && git log --oneline -1", shell=True)
 p1 = [os.path.dirname(p) for p in glob.glob("/kaggle/input/**/runs/*/final.pt", recursive=True)]
+p1 = p1 if TAG in ("A", "B") else []      # Phase 1 models were already evaluated by kernel A
 mine = [os.path.dirname(p) for p in glob.glob(f"{W}/runs/*/final.pt")]
 print("phase 1 checkpoints:", p1)
 if os.path.exists("scripts/eval_phase2.py"):
@@ -183,7 +189,7 @@ if __name__ == "__main__":
     nb["cells"] = [cell("# 04 - Phase 2 inference evaluation only (fallback)", "markdown"), cell(EVAL_ONLY)]
     with open(os.path.join(out_dir, "04_eval_phase2_gpu.ipynb"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(nb, f, indent=1)
-    for tag in ("A", "B"):
+    for tag in ("A", "B", "C"):
         path = os.path.join(out_dir, f"03_train_phase2_gpu_{tag}.ipynb")
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(build(tag), f, indent=1)
