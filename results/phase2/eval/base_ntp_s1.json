@@ -1,0 +1,21 @@
+{
+  "run": "base_ntp_s1",
+  "k": 1,
+  "aux_target": "hard",
+  "n_prompts": 40,
+  "prompt_len": 64,
+  "new_tokens": 128,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "dtype": "torch.float16",
+  "plain": {
+    "tokens_per_s": 124.91804434829925,
+    "ms_per_token": 8.005248602930237,
+    "peak_mem_gb": 0.07118940353393555
+  },
+  "text_greedy": {
+    "distinct2": 0.1763779527559055,
+    "repeat4_rate": 0.744
+  },
+  "eval_seconds": 42.508381702000406
+}

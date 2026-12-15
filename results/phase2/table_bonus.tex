@@ -1,0 +1,12 @@
+\begin{tabular}{l c c c c}
+\toprule
+Method ($n$ new tok.) & ms/tok & tok/s & Speed-up & Identical \\
+\midrule
+Standard (64) & 7.64 & 131 & 1.00$\times$ & 1.00 \\
+Static cache (64) & 7.95 & 126 & 0.96$\times$ & 1.00 \\
+Static + CUDA Graph (64) & 1.52 & 657 & 5.02$\times$ & 1.00 \\
+Standard (256) & 7.59 & 132 & 1.00$\times$ & 1.00 \\
+Static cache (256) & 7.91 & 126 & 0.96$\times$ & 1.00 \\
+Static + CUDA Graph (256) & 1.44 & 693 & 5.26$\times$ & 1.00 \\
+\bottomrule
+\end{tabular}

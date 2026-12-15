@@ -1,0 +1,9 @@
+W1215 12:40:27.619000 129 torch/_inductor/utils.py:1731] [0/0] Not enough SMs to use max_autotune_gemm mode
+mtp_k2     seed 1: k=2 tokens=130,416,640 -> runs/mtp_k2_short_s1
+mtp_k2     seed 2: k=2 tokens=130,416,640 -> runs/mtp_k2_short_s2
+[done] mtp_k2 seed 1: val loss 3.5625
+[done] mtp_k2 seed 2: val loss 3.5770
+soft_mtp_k2 seed 1: k=2 tokens=130,416,640 -> runs/soft_mtp_k2_short_s1
+soft_mtp_k2 seed 2: k=2 tokens=130,416,640 -> runs/soft_mtp_k2_short_s2
+[done] soft_mtp_k2 seed 1: val loss 3.5651
+[done] soft_mtp_k2 seed 2: val loss 3.5861

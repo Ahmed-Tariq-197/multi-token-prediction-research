@@ -1,0 +1,70 @@
+{
+  "run": "base_ntp_s1",
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "dtype": "torch.float16",
+  "n_prompts": 20,
+  "prompt_len": 64,
+  "repeats": 3,
+  "results": {
+    "64": {
+      "baseline": {
+        "latency_ms_per_seq": 489.07158705005713,
+        "ms_per_token": 7.641743547657143,
+        "tokens_per_s": 130.8601883540814,
+        "peak_mem_gb": 0.09505605697631836,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 1.0
+      },
+      "static_eager": {
+        "latency_ms_per_seq": 508.86318544999085,
+        "ms_per_token": 7.950987272656107,
+        "tokens_per_s": 125.77054467676692,
+        "peak_mem_gb": 0.09320831298828125,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 0.9611062482690079
+      },
+      "static_graph": {
+        "latency_ms_per_seq": 97.4558505999994,
+        "ms_per_token": 1.5227476656249905,
+        "tokens_per_s": 656.7076230516262,
+        "peak_mem_gb": 0.09320831298828125,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 5.018391241152023
+      }
+    },
+    "256": {
+      "baseline": {
+        "latency_ms_per_seq": 1943.159202699917,
+        "ms_per_token": 7.5904656355465505,
+        "tokens_per_s": 131.74422334737244,
+        "peak_mem_gb": 0.10100698471069336,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 1.0
+      },
+      "static_eager": {
+        "latency_ms_per_seq": 2025.4220721500133,
+        "ms_per_token": 7.911804969335989,
+        "tokens_per_s": 126.3934088208353,
+        "peak_mem_gb": 0.09320831298828125,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 0.9593848262141366
+      },
+      "static_graph": {
+        "latency_ms_per_seq": 369.5655088499734,
+        "ms_per_token": 1.4436152689452086,
+        "tokens_per_s": 692.7053360488903,
+        "peak_mem_gb": 0.09320831298828125,
+        "identical_sequences": 1.0,
+        "token_agreement": 1.0,
+        "speedup": 5.257956048838827
+      }
+    }
+  }
+}

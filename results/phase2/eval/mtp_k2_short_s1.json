@@ -1,0 +1,53 @@
+{
+  "run": "mtp_k2_short_s1",
+  "k": 2,
+  "aux_target": "hard",
+  "n_prompts": 40,
+  "prompt_len": 64,
+  "new_tokens": 128,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "dtype": "torch.float16",
+  "plain": {
+    "tokens_per_s": 125.0552071538546,
+    "ms_per_token": 7.996468301953286,
+    "peak_mem_gb": 0.07729578018188477
+  },
+  "text_greedy": {
+    "distinct2": 0.1423228346456693,
+    "repeat4_rate": 0.7658
+  },
+  "spec_greedy": {
+    "tokens_per_s": 143.0201452431429,
+    "ms_per_token": 6.992021986133068,
+    "peak_mem_gb": 0.08036136627197266,
+    "tau": 1.5985674244783556,
+    "speedup": 1.1436560579775474,
+    "identical_sequences": 1.0,
+    "token_agreement": 1.0,
+    "accept_rate_by_pos": [
+      0.5985674244783556
+    ]
+  },
+  "spec_sample": {
+    "tau": 1.373829274819374,
+    "accept_rate_by_pos": [
+      0.37382927481937384
+    ]
+  },
+  "draft_length": {
+    "1": {
+      "tau": 1.5985674244783556,
+      "speedup": 1.1384212313423132
+    }
+  },
+  "teacher_forced": {
+    "head2": {
+      "agree_with_main": 0.3530781010719755,
+      "tv_to_main": 0.6104429282966836,
+      "top1": 0.1760490045941807,
+      "n": 16325
+    }
+  },
+  "eval_seconds": 163.9189680719992
+}

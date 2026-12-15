@@ -32,13 +32,13 @@ from mtp.speculative import generate_plain, generate_speculative  # noqa: E402
 from mtp.targets import IGNORE_INDEX, build_head_targets  # noqa: E402
 
 
-def load_run(run_dir: str, device: str):
+def load_run(run_dir: str, device: str, fp32: bool = False):
     rec = json.load(open(os.path.join(run_dir, "config.json"), encoding="utf-8"))
     cfg: RunConfig = _build(RunConfig, rec["config"])
     model = load_model_from_checkpoint(os.path.join(run_dir, "final.pt"), _build(ModelConfig, rec["config"]["model"]),
                                        device)
     model.eval()
-    if device == "cuda":
+    if device == "cuda" and not fp32:
         model.half()
     return cfg, model
 
@@ -113,7 +113,7 @@ def accept_rates(outs, k: int) -> list[float]:
 
 
 def eval_run(run_dir: str, a, device: str) -> dict:
-    cfg, model = load_run(run_dir, device)
+    cfg, model = load_run(run_dir, device, getattr(a, "fp32", False))
     val_bin = a.val_bin or cfg.data.val_bin
     prompts = [torch.tensor(p, device=device)[None] for p in document_prompts(val_bin, a.n_prompts, a.prompt_len)]
     k = model.k
@@ -180,6 +180,8 @@ def main() -> int:
     ap.add_argument("--tf-windows", type=int, default=32)
     ap.add_argument("--no-draft-sweep", dest="draft_sweep", action="store_false")
     ap.add_argument("--device", default=None)
+    ap.add_argument("--fp32", action="store_true",
+                    help="keep fp32 weights on CUDA (checks that greedy speculative output is exactly the plain one)")
     a = ap.parse_args()
     device = a.device or ("cuda" if torch.cuda.is_available() else "cpu")
     os.makedirs(a.out, exist_ok=True)
