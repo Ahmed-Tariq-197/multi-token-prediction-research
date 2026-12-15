@@ -1,19 +1,19 @@
 {
  "main_title": "Three models, same data, budget and evaluation",
- "main_takeaway": "Full-budget Improved MTP run in progress (kernel mtp-phase2-c); its row is added when it finishes. At 1/4 budget Soft-MTP raises greedy τ by 0.15 with no loss cost (next slides).",
+ "main_takeaway": "Improved MTP: main head non-inferior (val loss 3.200 vs 3.206, inside seed noise ±0.01), τ greedy 2.318 vs 2.306 (+0.5%), τ T=1 +1.4%, speed-up 1.32× vs 1.27×. Base NTP is still best on loss.",
  "tau_title": "Target metric: tokens accepted per verifier pass",
- "tau_notes": "τ = mean tokens decided per main-head pass. Greedy τ is the pre-registered target. At T=1 acceptance is limited by the overlap of two broad distributions and does not move.",
+ "tau_notes": "At full budget the greedy τ gain is small (+0.012) and not resolved with one seed; the furthest head gains most (0.23 → 0.27 acceptance at T=1). At 1/4 budget the gain is +0.13 on 3/3 seeds: hard-trained heads appear to close most of the gap with more training.",
  "loss_title": "Main head: MTP does not beat NTP at 30M",
  "loss_points": [
-  "Base NTP is still the best next-token model (val loss 3.196 vs 3.206)",
-  "Soft-MTP has the same forward loss as hard MTP by construction",
-  "At 1/4 budget soft vs hard main loss differs by +0.002, well below the seed spread (±0.011)"
+  "Base NTP is still the best next-token model (3.196 vs 3.206 / 3.200)",
+  "Improved vs Standard: −0.006 val loss, inside the seed spread (±0.009–0.013): non-inferior, not better",
+  "Same parameters, FLOPs and forward loss; training-time difference is VM noise"
  ],
  "abl_title": "Routing helps drafting; distilling W hurts the main head",
  "abl_points": [
-  "Soft − hard (k=4): τ greedy +0.15 on every seed, main loss +0.002 (noise)",
+  "Soft − hard (k=4, 3 seeds): τ greedy +0.13 on every seed, main loss −0.0001 (no cost)",
   "Explicit KL: main loss +0.014 and no extra τ, so the routing is the useful part",
-  "k=2: same direction, a third of the gain (one drafter, τ ≤ 2)"
+  "k=2: same direction, smaller gain (one drafter, τ ≤ 2)"
  ],
  "why_small": "Soft-MTP changes where the aux-head gradient points, not the heads' capacity. Head 2 agrees with the main head only about a third of the time on real text. Each aux block costs one trunk layer per pass, so a τ gain becomes a smaller wall-clock gain.",
  "extra_failures": [
@@ -22,5 +22,5 @@
   "Static KV cache without graph capture is 0.96× (slower); the gain is all from CUDA Graphs"
  ],
  "conclusion_title": "Conclusion",
- "conclusion": "Soft-MTP is a free change (same parameters, FLOPs and forward loss) that makes MTP heads better greedy drafters without hurting the main head. The bonus CUDA-Graph decoder is 5.3× faster on a T4 with identical outputs."
+ "conclusion": "Soft-MTP is a free change (same parameters, FLOPs and forward loss) that keeps the main head non-inferior and makes the heads better greedy drafters early in training (+0.13 τ, 3/3 seeds); at full budget the gain shrinks to +0.5–1.4%. Honest, small effect. Bonus: CUDA-Graph decoding is 5.3× faster on a T4 with identical outputs."
 }
