@@ -191,7 +191,7 @@ s.addTable(ar, { x: 0.6, y: 1.45, w: 12.1, colW: [1.9, 0.7, 0.9, 2.2, 2.0, 2.0, 
   border: { type: "solid", pt: 0.75, color: HEX.grid }, valign: "middle" });
 T(s, VERDICT.abl_points.map((t, i, a) => ({ text: t, options: { bullet: true, breakLine: i < a.length - 1 } })),
   { x: 0.6, y: 4.5, w: 12.1, h: 2.0, fontSize: 16, paraSpaceAfter: 6 });
-T(s, "1/4 budget (130.4M tokens), paired seeds 1 and 2 (same init and batches); mean ± sample std.",
+T(s, `1/4 budget (130.4M tokens), paired seeds ${[...new Set(S.ablation.flatMap((r) => r.seeds))].sort().join(", ")} (same init and batches); mean ± sample std.`,
   { x: 0.6, y: 6.6, w: 12.1, h: 0.4, fontSize: 12, color: C.accent4 });
 s.addNotes("Ablation A isolates routing vs distilling (explicit KL also trains W). Ablation B: horizon. C: draft length without retraining.");
 
