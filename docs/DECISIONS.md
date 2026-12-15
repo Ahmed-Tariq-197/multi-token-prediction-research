@@ -142,6 +142,37 @@ checkpoint on resume; non-finite steps are skipped (fp32/bf16) or scaler-skipped
 checkpoints are versioned and self-describing (`model_config`), loaded with `weights_only=True`; test-split results are
 written once (`--force` required to replace). Rationale and the defects that motivated each rule: docs/ENGINEERING_AUDIT.md.
 
+## ADR-011 Phase 2 as executed (one day of compute; deviations from ADR-005/006 stated up front)
+**Improved MTP = Soft-MTP, frozen in Phase 1, unchanged.** Implementation: `src/mtp/loss.py::soft_route`, selected by
+`loss.aux_target: soft`. For parallel heads with per-head mean losses the routing coefficient that cancels the one-hot
+residual exactly is `c_i = w_i * n_1 / n_i` (w_i = lam/(k-1), n = valid-target counts). Positions of aux head i with no
+aligned main-head position in the window (the last i-1) keep the hard target. Verified in float64 on the real model
+(tests/test_soft_mtp.py): forward loss identical to hard MTP, head gradient = closed form (<1e-13), zero on masked
+positions, main-head and W gradients unchanged, trunk gradient changed; a `hard` config keeps its Phase 1 trajectory
+fingerprint (`aux_target` is omitted from the fingerprint when it is the default), so Phase 1 runs stay valid.
+**Ablation arm `kl`:** explicit CE(stopgrad(q), p_i); same head/trunk gradient as `soft`, but W is also distilled.
+
+**Runs (Kaggle T4 x2, two VMs concurrently, one run per GPU as in Phase 1):**
+- main comparison at the Phase 1 budget (521,666,560 tokens, seed 1): base_ntp, mtp_k4 (Phase 1) + soft_mtp_k4 (new);
+- ablation A (aux target) at 1/4 budget, seeds 1 and 2: mtp_k4_short, soft_mtp_k4_short, kl_mtp_k4_short;
+- ablation B (horizon) at 1/4 budget, seeds 1 and 2: mtp_k2_short, soft_mtp_k2_short;
+- ablation C (draft length D = 1..3) needs no training: `eval_phase2.py` drafts with the first D heads only.
+
+**Target metric A1 implemented** as `src/mtp/speculative.py` (greedy and rejection-sampling self-speculative decoding,
+aux-block KV caches, cache rollback). Lossless by tests (identical greedy output; exact-distribution check at T=1).
+Speed-ups are measured on one T4 with fp16 weights and batch 1; Base NTP has tau = 1 by definition.
+
+**Bonus decided by ADR-007's table:** batch-1 decoding of the 30M model is launch-bound (measured ~8 ms/token on an
+RTX 3050 and ~0.2 ms of weight streaming), so the technique is static KV cache + CUDA Graph capture of the whole greedy
+step (`src/mtp/fastdecode.py`), not quantisation. Speculative decoding stays excluded from the bonus (it is the MTP target).
+A `static_eager` arm (static cache, no graph) separates the two ingredients.
+
+**Deviations from the pre-registration (not claimed in the paper):** one seed for the three-model comparison; two seeds
+(1/4 budget) for the ablations instead of >= 3; non-inferiority margin taken from the ablation seed spread instead of three
+full-budget seeds; parameter-matched and compute-matched NTP controls, the forward-curriculum comparator, gradient-SNR
+diagnostics, WikiText-103 / BLiMP / LAMBADA were NOT run (time). Teacher-forced head/verifier agreement and TV distance
+(Tier B) and distinct-2 / repeated-4-gram rates of greedy outputs (degeneration check) were run.
+
 ## Unresolved uncertainties (to be closed by experiment)
 1. Achieved T4 throughput, memory, fp16 stability of MTP training (calibration).
 2. Whether the unembedding-dominated head cost is as predicted (calibration: ratio of k=4 to k=1 tokens/s).
