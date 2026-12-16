@@ -1,0 +1,63 @@
+{
+  "run": "mtp_k4_s1",
+  "k": 4,
+  "aux_target": "hard",
+  "n_prompts": 40,
+  "prompt_len": 64,
+  "new_tokens": 128,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "dtype": "torch.float32",
+  "plain": {
+    "tokens_per_s": 124.93092533776121,
+    "ms_per_token": 8.004423222644164,
+    "peak_mem_gb": 0.17057466506958008
+  },
+  "text_greedy": {
+    "distinct2": 0.1826771653543307,
+    "repeat4_rate": 0.7264
+  },
+  "spec_greedy": {
+    "tokens_per_s": 164.9856412869353,
+    "ms_per_token": 6.061133515618167,
+    "peak_mem_gb": 0.17719459533691406,
+    "tau": 2.2957371225577266,
+    "speedup": 1.3206148985199848,
+    "identical_sequences": 1.0,
+    "token_agreement": 1.0,
+    "accept_rate_by_pos": [
+      0.6745115452930728,
+      0.5984200131665569,
+      0.5390539053905391
+    ]
+  },
+  "spec_sample": {
+    "tau": 1.533273649656819,
+    "accept_rate_by_pos": [
+      0.39092808116980005,
+      0.2916030534351145,
+      0.2486910994764398
+    ]
+  },
+  "teacher_forced": {
+    "head2": {
+      "agree_with_main": 0.36653581943081454,
+      "tv_to_main": 0.614954984925095,
+      "top1": 0.19234543670264967,
+      "n": 2038
+    },
+    "head3": {
+      "agree_with_main": 0.21467257508616444,
+      "tv_to_main": 0.748282000092319,
+      "top1": 0.11029049729197439,
+      "n": 2031
+    },
+    "head4": {
+      "agree_with_main": 0.1442687747035573,
+      "tv_to_main": 0.7957488350246263,
+      "top1": 0.07262845849802371,
+      "n": 2024
+    }
+  },
+  "eval_seconds": 126.84554239999852
+}

@@ -1,0 +1,10 @@
+{
+ "torch": "2.11.0+cu130",
+ "cuda": "13.0",
+ "gpus": [
+  "Tesla T4",
+  "Tesla T4"
+ ],
+ "commit": "411b827db1993f2b8c399e314ba984306b8f28ab",
+ "tag": "C"
+}

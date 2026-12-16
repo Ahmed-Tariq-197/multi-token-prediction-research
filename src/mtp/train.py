@@ -1,4 +1,4 @@
-"""Training loop for Base NTP (k=1) and Standard MTP (k>=2). Same code path for every arm.
+"""Training loop for Base NTP (k=1), Standard MTP (k>=2) and Improved/Soft MTP. Same code path for every arm.
 
 Reproducibility and result-integrity guarantees (each covered by tests/):
   * seeded, per-parameter init (paired across arms) and a stateless data order (see data.py);
@@ -160,7 +160,8 @@ def train(cfg: RunConfig, max_steps: int | None = None, force_resume: bool = Fal
             targets = build_head_targets(window, d.seq_len, k, cfg.model.eos_id, cfg.loss.mask_cross_document)
             with autocast_ctx(device, precision):
                 hs = fwd(ids)
-                loss, parts = multi_head_loss(hs, model.embed_tokens.weight, targets, cfg.loss.lam)
+                loss, parts = multi_head_loss(hs, model.embed_tokens.weight, targets, cfg.loss.lam,
+                                              cfg.loss.aux_target)
             scaler.scale(loss / accum).backward()
             loss_acc += loss.detach() / accum
             heads_acc += torch.stack(parts["per_head"]).to(device) / accum

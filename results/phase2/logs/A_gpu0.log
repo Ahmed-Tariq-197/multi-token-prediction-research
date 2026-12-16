@@ -1,0 +1,4 @@
+usage: run_phase1.py [-h] [--arms ARMS [ARMS ...]] [--seeds SEEDS [SEEDS ...]]
+                     [--config-dir CONFIG_DIR] [--set [SET ...]]
+                     [--name-suffix NAME_SUFFIX] [--dry-run] [--test-eval]
+run_phase1.py: error: argument --name-suffix: expected one argument

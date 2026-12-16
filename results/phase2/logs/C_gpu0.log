@@ -1,0 +1,4 @@
+W1215 16:57:23.922000 128 torch/_inductor/utils.py:1731] [0/0] Not enough SMs to use max_autotune_gemm mode
+soft_mtp_k4 seed 1: k=4 tokens=521,666,560 -> runs/soft_mtp_k4_s1
+[warn] budget is 0.64x the training split; random-window sampling with replacement leaves ~53% of tokens unseen and repeats others
+[done] soft_mtp_k4 seed 1: val loss 3.2002

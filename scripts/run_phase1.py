@@ -24,10 +24,11 @@ from mtp.evaluate import evaluate, load_model_from_checkpoint  # noqa: E402
 from mtp.train import train  # noqa: E402
 
 
-def plan(arms: list[str], seeds: list[int], config_dir: str, overrides: list[str]):
+def plan(arms: list[str], seeds: list[int], config_dir: str, overrides: list[str], suffix: str = ""):
     for seed in seeds:
         for arm in arms:
-            yield arm, seed, load_config(os.path.join(config_dir, f"{arm}.yaml"), [f"seed={seed}", *overrides])
+            extra = [f"name={arm}{suffix}"] if suffix else []
+            yield arm, seed, load_config(os.path.join(config_dir, f"{arm}.yaml"), [f"seed={seed}", *extra, *overrides])
 
 
 def test_eval_once(cfg, force: bool = False) -> str:
@@ -51,11 +52,12 @@ def main() -> int:
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--config-dir", default=os.path.join(os.path.dirname(__file__), "..", "configs"))
     ap.add_argument("--set", nargs="*", default=[], help="overrides applied to every run, e.g. train.total_tokens=...")
+    ap.add_argument("--name-suffix", default="", help="appended to every run name, e.g. _short for ablation runs")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test-eval", action="store_true",
                     help="after training, evaluate finished runs on the test split once")
     a = ap.parse_args()
-    runs = list(plan(a.arms, a.seeds, a.config_dir, a.set))
+    runs = list(plan(a.arms, a.seeds, a.config_dir, a.set, a.name_suffix))
     for arm, seed, cfg in runs:
         print(f"{arm:10s} seed {seed}: k={cfg.model.num_pred_heads} tokens={cfg.train.total_tokens:,} "
               f"-> {cfg.train.out_dir}")
