@@ -36,6 +36,18 @@ python scripts/demo.py --base runs/base_ntp_s1 --mtp runs/mtp_k4_s1 --improved r
 Checkpoints (`final.pt`) are Kaggle kernel outputs (`mtp-phase1-run2`, `mtp-phase2-a`, `mtp-phase2-b`), not in git;
 `data/fineweb_edu_8k/tokenizer.json` and `val.bin` come from the `mtp-prepare-data` kernel.
 
+### Run the Phase 2 demo on any Windows machine (no Kaggle needed)
+Needs Python 3.10+ and internet the first time. Clone the repo, then double-click:
+
+| Script | What it does |
+|---|---|
+| `demo\setup.bat` | one-time: creates `.venv`, installs torch (CUDA build if an NVIDIA GPU is present, else CPU) and the project, downloads the three trained models + tokenizer (~440 MB) from the [`phase2-demo-models`](../../releases/tag/phase2-demo-models) release into `demo_models/` |
+| `demo\run_demo.bat` | live demo: Base NTP vs Standard MTP vs Improved MTP + bonus; optional prompt: `demo\run_demo.bat "Your prompt"` |
+| `demo\show_project.bat` | Phase 2 tests, then the live demo, then the final results table |
+| `demo\show_menu.bat` | one menu entry per grading-rubric criterion |
+
+`run_demo.bat`, `show_project.bat` and `show_menu.bat` run `setup.bat` themselves if it has not been run yet.
+
 ## Install and test (Windows PowerShell or Linux/macOS)
 ```powershell
 python -m venv .venv

@@ -22,3 +22,7 @@ paper/*.fls
 paper/*.fdb_latexmk
 paper/*.pdf
 paper/*.synctex.gz
+
+# Phase 2 portable demo (demo/setup.bat downloads these)
+demo_models/
+demo_models.zip
