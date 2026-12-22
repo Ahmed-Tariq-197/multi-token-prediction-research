@@ -47,6 +47,7 @@ Needs Python 3.10+ and internet the first time. Clone the repo, then double-clic
 | `demo\show_menu.bat` | one menu entry per grading-rubric criterion |
 
 `run_demo.bat`, `show_project.bat` and `show_menu.bat` run `setup.bat` themselves if it has not been run yet.
+Offline fallback (no install needed): open [`docs/presentation/Phase2_Showcase.html`](docs/presentation/Phase2_Showcase.html) in a browser: results, figures, the recorded demo, rubric map.
 
 ## Install and test (Windows PowerShell or Linux/macOS)
 ```powershell
