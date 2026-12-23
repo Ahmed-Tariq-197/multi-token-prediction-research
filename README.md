@@ -10,7 +10,7 @@ initialisation, batches, budget, evaluation code):
 |---|---|---|
 | Base NTP | k = 1, next-token prediction | `configs/base_ntp.yaml` |
 | Standard MTP | k = 4 parallel heads, one-hot targets for every head | `configs/mtp_k4.yaml` |
-| Improved MTP | Standard MTP + **Soft-MTP gradient routing** (only `loss.aux_target: soft` differs) | `configs/soft_mtp_k4.yaml` |
+| Improved MTP | Standard MTP + **Soft-MTP gradient routing**  (only `loss.aux_target: soft` differs) | `configs/soft_mtp_k4.yaml` |
 
 Target metric (pre-registered): acceptance length τ of **lossless self-speculative decoding** with the model's own heads
 (`src/mtp/speculative.py`), plus main-head loss/PPL/top-1 as a non-inferiority check. Ablations: hard vs soft vs
